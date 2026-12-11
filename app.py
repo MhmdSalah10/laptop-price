@@ -14,6 +14,10 @@ st.set_page_config(page_title="Laptop Price & Tier Predictor", layout="centered"
 
 BASE_DIR = Path(__file__).resolve().parent
 
+# Dataset prices are in INR; convert to USD and EGP for display
+INR_TO_USD = 0.0118
+INR_TO_EGP = 0.58
+
 
 def extract_cpu_brand(text):
     text = str(text)
@@ -204,14 +208,18 @@ if st.button("Predict", type="primary"):
 
     input_df = pd.DataFrame([[input_data[col] for col in FEATURE_NAMES]], columns=FEATURE_NAMES)
 
-    predicted_price = float(reg_pipeline.predict(input_df)[0])
+    predicted_inr = float(reg_pipeline.predict(input_df)[0])
+    predicted_usd = predicted_inr * INR_TO_USD
+    predicted_egp = predicted_inr * INR_TO_EGP
+
     class_id = int(clf_pipeline.predict(input_df)[0])
     tier = TARGET_NAMES[class_id]
 
     st.divider()
-    res_col1, res_col2 = st.columns(2)
-    res_col1.metric("Predicted Price", f"{predicted_price:,.2f}")
-    res_col2.metric("Price Tier", tier)
+    res_col1, res_col2, res_col3 = st.columns(3)
+    res_col1.metric("Predicted Price (USD)", f"${predicted_usd:,.2f}")
+    res_col2.metric("Predicted Price (EGP)", f"{predicted_egp:,.0f} EGP")
+    res_col3.metric("Price Tier", tier)
 
     if hasattr(clf_pipeline, "predict_proba"):
         probs = clf_pipeline.predict_proba(input_df)[0]
